@@ -2,6 +2,7 @@ import { api, session, ApiError } from './api.js';
 import { h, $, toast, errToast, sheet, avatar, fmt, ago, needLogin, empty, spinner } from './ui.js';
 import { fruitSVG } from './fruits.js';
 import { Music, Voice, prefs } from './audio.js';
+import { sceneSVG } from './scenes.js';
 
 const SETTING_DECOR = {
   colegio: '🏫 📚 ✏️', mansion: '🏰 🕯️ 🖼️', cocina: '🍳 🥄 🔥', calle: '🌆 🚗 🏙️', playa: '🏖️ 🌴 🌊', bosque: '🌲 🍃 🦉',
@@ -235,7 +236,8 @@ class Player {
     this.stage.className = 'p-stage';
     this.fx.replaceChildren();
     if (this.started) { this.flash.className = 'p-flash'; void this.flash.offsetWidth; this.flash.className = `p-flash go t${this.cam % 2}`; }
-    this.decor.textContent = (SETTING_DECOR[sc.setting] || '').split(' ').join('   ');
+    if (this.bg.dataset.s !== sc.setting) { this.bg.innerHTML = sceneSVG(sc.setting); this.bg.dataset.s = sc.setting; }
+    this.decor.textContent = '';
     const cast = [...new Set([...(sc.cast || []), ...sc.lines.map((l) => l.who).filter(Boolean)])].slice(0, 4);
     this.stage.replaceChildren(...cast.map((n, i) => {
       const c = this.chars.get(n);

@@ -35,6 +35,7 @@ export const SETTINGS = [
   ['playa', 'Playa', '🏖️'], ['bosque', 'Bosque', '🌲'], ['noche', 'Noche', '🌙'], ['fiesta', 'Fiesta', '🎉'],
   ['oficina', 'Oficina', '🏢'], ['hospital', 'Hospital', '🏥'], ['mercado', 'Mercado', '🛒'],
   ['embrujada', 'Casa embrujada', '🏚️'], ['tribunal', 'Tribunal', '⚖️'], ['restaurante', 'Restaurante', '🍽️'],
+  ['parque', 'Parque', '🌳'], ['casa', 'Casa moderna', '🏠'],
 ].map(([key, name, emoji]) => ({ key, name, emoji }));
 export const SETTING_KEYS = SETTINGS.map((s) => s.key);
 export const MUSIC = [

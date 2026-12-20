@@ -117,7 +117,7 @@ label.switch select { width: auto; } output { font-weight: 800; color: var(--acc
 /* ================= REPRODUCTOR ================= */
 .player { position: fixed; inset: 0; z-index: 50; background: #000; overflow: hidden; display: flex; flex-direction: column; color: #fff; outline: none; user-select: none; -webkit-user-select: none; }
 .p-bg { position: absolute; inset: 0; background: linear-gradient(#ff9eb5, #ffd3a8); transition: background .6s; }
-.p-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 45%, #0008); }
+.p-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 60%, #0007); pointer-events: none; } .p-bg .scene-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .set-colegio { background: linear-gradient(#8ed1ff, #fff3b0 70%, #c8b08a 70%); } .set-mansion { background: linear-gradient(#3a2a52, #8a5a7a 70%, #4b2d35 70%); } .set-cocina { background: linear-gradient(#ffe1a6, #ffbf80 65%, #b27a4a 65%); }
 .set-calle { background: linear-gradient(#79b6ff, #d6e7ff 60%, #6d7380 60%); } .set-playa { background: linear-gradient(#6fd0ff, #c9f1ff 50%, #4ab8e8 50%, #4ab8e8 62%, #f6dfa0 62%); } .set-bosque { background: linear-gradient(#a6e3a1, #4f9a5c 70%, #3d6b37 70%); }
 .set-noche { background: linear-gradient(#0f1033, #2b2a6a 70%, #1c1c3f 70%); } .set-fiesta { background: linear-gradient(135deg, #ff3d81, #7c4dff 55%, #19c7ff); animation: disco 6s linear infinite; background-size: 200% 200%; } .set-oficina { background: linear-gradient(#d9e2ee, #b9c7d8 70%, #8a97a8 70%); }
