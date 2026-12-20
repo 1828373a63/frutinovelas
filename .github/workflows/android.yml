@@ -1,10 +1,14 @@
 name: Compilar APK de Android
 on:
+  push:
+    branches: [main]
+    paths: ["mobile/**", "web/**", ".github/workflows/android.yml"]
   workflow_dispatch:
     inputs:
       api_url:
-        description: "URL HTTPS de tu servidor (ej: https://frutinovelas.onrender.com)"
-        required: true
+        description: "URL HTTPS de tu servidor"
+        required: false
+        default: "https://frutinovelas.onrender.com"
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -16,7 +20,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - run: npm install
-      - run: FN_API_URL="${{ inputs.api_url }}" npm run apk
+      - run: FN_API_URL="${{ inputs.api_url || 'https://frutinovelas.onrender.com' }}" npm run apk
       - uses: actions/upload-artifact@v4
         with:
           name: frutinovelas-debug-apk
