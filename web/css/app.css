@@ -174,3 +174,52 @@ svg.fruit .person { transform-origin: 50% 100%; transform-box: view-box; animati
 svg.fruit .arm-r.talk { animation: gesture .55s ease-in-out infinite alternate; }
 @keyframes gesture { from { transform: translate(142px, 142px) rotate(-8deg); } to { transform: translate(142px, 142px) rotate(-62deg); } }
 .p-char.speaking .body { animation: none; }
+
+/* ===== movimiento estilo video corto ===== */
+/* cámara: cada escena usa un movimiento distinto (zoom in, zoom out, paneo) */
+.p-bg, .p-decor { will-change: transform; }
+.p-bg.cam-0 { animation: camIn 9s ease-out both; } .p-bg.cam-1 { animation: camPanL 9s ease-in-out both; }
+.p-bg.cam-2 { animation: camOut 9s ease-out both; } .p-bg.cam-3 { animation: camPanR 9s ease-in-out both; }
+@keyframes camIn { from { transform: scale(1); } to { transform: scale(1.22); } }
+@keyframes camOut { from { transform: scale(1.25); } to { transform: scale(1); } }
+@keyframes camPanL { from { transform: scale(1.2) translateX(4%); } to { transform: scale(1.2) translateX(-4%); } }
+@keyframes camPanR { from { transform: scale(1.2) translateX(-4%); } to { transform: scale(1.2) translateX(4%); } }
+.p-decor.cam-0, .p-decor.cam-2 { animation: dec 5s ease-in-out infinite alternate; }
+.p-decor.cam-1, .p-decor.cam-3 { animation: dec2 4s ease-in-out infinite alternate; }
+@keyframes dec { from { transform: translateY(0) scale(1); } to { transform: translateY(-14px) scale(1.12); } }
+@keyframes dec2 { from { transform: translateX(-16px) rotate(-3deg); } to { transform: translateX(16px) rotate(3deg); } }
+/* entrada de personajes: saltan desde los lados */
+.p-char.enter-l { animation: inL .65s cubic-bezier(.2, 1.5, .4, 1) both; animation-delay: calc(var(--i) * .14s); }
+.p-char.enter-r { animation: inR .65s cubic-bezier(.2, 1.5, .4, 1) both; animation-delay: calc(var(--i) * .14s); }
+@keyframes inL { from { translate: -120% 20px; opacity: 0; rotate: -14deg; } to { translate: 0 0; opacity: 1; rotate: 0deg; } }
+@keyframes inR { from { translate: 120% 20px; opacity: 0; rotate: 14deg; } to { translate: 0 0; opacity: 1; rotate: 0deg; } }
+/* vida constante: balanceo y rebote al hablar */
+.p-char .p-fruit { animation: sway 2.8s ease-in-out infinite alternate; animation-delay: calc(var(--i, 0) * -.7s); transform-origin: 50% 100%; }
+@keyframes sway { from { transform: rotate(-1.6deg) translateX(-2px); } to { transform: rotate(1.6deg) translateX(2px); } }
+.p-char.speaking .p-fruit { animation: hop .42s ease-in-out infinite alternate; }
+@keyframes hop { from { transform: translateY(0) rotate(-2deg) scale(1, .97); } to { transform: translateY(-12px) rotate(2deg) scale(.98, 1.03); } }
+/* golpes de cámara en cada línea */
+.p-stage.punch { animation: punch .35s ease-out; } .p-stage.zoomhit { animation: zoomhit .6s ease-out; } .p-stage.shake { animation: shake .55s linear; }
+@keyframes punch { 0% { scale: 1.07; } 100% { scale: 1; } }
+@keyframes zoomhit { 0% { scale: 1.3; } 30% { scale: 1.16; } 100% { scale: 1; } }
+@keyframes shake { 0%, 100% { translate: 0 0; } 10% { translate: -9px 3px; } 25% { translate: 8px -4px; } 40% { translate: -7px -2px; } 55% { translate: 6px 4px; } 70% { translate: -4px 2px; } 85% { translate: 3px -1px; } }
+/* destellos y transiciones entre escenas */
+.p-flash { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; }
+.p-flash.go.t0 { background: #fff; animation: flashA .5s ease-out; }
+.p-flash.go.t1 { background: linear-gradient(100deg, transparent 20%, #fff 50%, transparent 80%); animation: whip .5s ease-in; }
+.p-flash.go.hit { background: radial-gradient(circle, transparent 35%, #ff1744aa); animation: flashA .5s ease-out; }
+.p-flash.go.hit.shock { background: #fff; animation: flashA .35s ease-out; }
+@keyframes flashA { 0% { opacity: .85; } 100% { opacity: 0; } }
+@keyframes whip { 0% { opacity: 1; transform: translateX(-100%); } 100% { opacity: 0; transform: translateX(100%); } }
+/* emojis flotantes */
+.p-fx { position: absolute; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; }
+.p-emo { position: absolute; bottom: 38%; font-size: calc(1.6rem * var(--s, 1)); opacity: 0; animation: rise 2.2s ease-out forwards; filter: drop-shadow(0 3px 4px #0006); }
+@keyframes rise { 0% { transform: translate(0, 0) scale(.3); opacity: 0; } 15% { opacity: 1; transform: translate(0, -30px) scale(1.15); } 100% { transform: translate(var(--dx, 0), -260px) scale(1) rotate(20deg); opacity: 0; } }
+/* subtítulos palabra por palabra */
+.p-bubble .txt { font-size: 1.25rem; font-weight: 900; letter-spacing: .1px; }
+.p-bubble .w { display: inline-block; opacity: .38; transition: opacity .12s; border-radius: 8px; padding: 0 2px; }
+.p-bubble .w.done { opacity: 1; }
+.p-bubble .w.on { opacity: 1; background: #ffe14d; color: #2a1a22; animation: wpop .2s ease-out; box-shadow: 0 2px 0 #0003; }
+.p-bubble.narr .w.on { background: #ffe14d; }
+@keyframes wpop { from { transform: scale(1.35) rotate(-4deg); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .p-bg, .p-decor, .p-char, .p-char .p-fruit, .p-stage, .p-flash, .p-emo { animation: none !important; } }

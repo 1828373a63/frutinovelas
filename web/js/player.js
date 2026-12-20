@@ -131,6 +131,8 @@ class Player {
     this.stage = h('div.p-stage');
     this.bubble = h('div.p-bubble');
     this.sub = h('div.p-sub');
+    this.fx = h('div.p-fx', { 'aria-hidden': 'true' });
+    this.flash = h('div.p-flash', { 'aria-hidden': 'true' });
     this.progress = h('div.p-progress', {}, this.scenes.map(() => h('i', {}, h('b'))));
     this.ccBtn = h('button.p-btn', { 'aria-label': 'Subtítulos', onclick: () => { this.ccOn = !this.ccOn; localStorage.setItem('fn_cc', this.ccOn ? '1' : '0'); this.applyCC(); } }, 'CC');
     this.muteBtn = h('button.p-btn', { 'aria-label': 'Sonido', onclick: () => { prefs.muted = !prefs.muted; if (prefs.muted) { Voice.cancel(); Music.stop(); } else if (!this.paused) this.resumeLine(); this.muteBtn.textContent = prefs.muted ? '🔇' : '🔊'; } }, prefs.muted ? '🔇' : '🔊');
@@ -161,7 +163,7 @@ class Player {
       h('div.p-top', {}, h('button.p-btn', { 'aria-label': 'Cerrar', onclick: () => this.exit() }, '←'),
         h('div.p-title', {}, h('b.ellipsis', {}, s.title), h('span.small.ellipsis', {}, `T${ep.season}·E${ep.number} — ${ep.title}`)),
         this.ccBtn, this.muteBtn),
-      this.stage, this.bubble, this.sub, this.rail,
+      this.stage, this.fx, this.flash, this.bubble, this.sub, this.rail,
       h('div.p-bottom', {}, nav || h('div', {}, this.playBtn)),
       h('div.p-tap', { onclick: () => this.toggle(), 'aria-hidden': 'true' }),
       this.overlay);
@@ -216,7 +218,7 @@ class Player {
     if (this.paused) { this.paused = false; this.overlay.className = 'p-overlay'; this.playBtn.textContent = '⏸'; this.go(); } else this.pause();
   }
   pause() {
-    this.paused = true; this.run++; Voice.cancel(); Music.stop();
+    this.paused = true; this.run++; Voice.cancel(); Music.stop(); (this._k || []).forEach(clearTimeout);
     this.playBtn.textContent = '▶';
     this.overlay.className = 'p-overlay on paused';
     this.overlay.replaceChildren(h('div.p-pause', {}, '⏸', h('small', {}, 'Toca para seguir')));
@@ -227,13 +229,20 @@ class Player {
   paintScene(si, fresh) {
     const sc = this.scenes[si];
     if (!sc) return;
-    this.bg.className = `p-bg set-${sc.setting}`;
+    this.cam = ((this.cam ?? -1) + 1) % 4;
+    this.bg.className = `p-bg set-${sc.setting} cam-${this.cam}`;
+    this.decor.className = `p-decor cam-${this.cam}`;
+    this.stage.className = 'p-stage';
+    this.fx.replaceChildren();
+    if (this.started) { this.flash.className = 'p-flash'; void this.flash.offsetWidth; this.flash.className = `p-flash go t${this.cam % 2}`; }
     this.decor.textContent = (SETTING_DECOR[sc.setting] || '').split(' ').join('   ');
     const cast = [...new Set([...(sc.cast || []), ...sc.lines.map((l) => l.who).filter(Boolean)])].slice(0, 4);
-    this.stage.replaceChildren(...cast.map((n) => {
+    this.stage.replaceChildren(...cast.map((n, i) => {
       const c = this.chars.get(n);
-      return h('figure.p-char', { 'data-name': n, style: { '--n': cast.length } }, h('div.p-fruit', { html: c ? fruitSVG({ fruit: c.fruit, color: c.color, accessory: c.accessory, full: true, seed: n }) : '' }), h('figcaption', {}, n));
+      return h(`figure.p-char.enter-${i % 2 ? 'r' : 'l'}`, { 'data-name': n, style: { '--n': cast.length, '--i': i } }, h('div.p-fruit', { html: c ? fruitSVG({ fruit: c.fruit, color: c.color, accessory: c.accessory, full: true, seed: n }) : '' }), h('figcaption', {}, n));
     }));
+    clearTimeout(this._enter);
+    this._enter = setTimeout(() => this.stage.querySelectorAll('.p-char').forEach((f) => f.classList.remove('enter-l', 'enter-r')), 1100);
     this.progress.querySelectorAll('i').forEach((el, i) => { el.className = i < si ? 'done' : i === si ? 'cur' : ''; });
     this.bubble.textContent = ''; this.sub.textContent = '';
     this.bubble.className = 'p-bubble';
@@ -296,10 +305,47 @@ class Player {
   showText(who, text, emotion) {
     const c = who ? this.chars.get(who) : null;
     this.bubble.className = `p-bubble on ${who ? '' : 'narr'}`;
-    this.bubble.replaceChildren(who ? h('b.who', {}, `${who} ${EMO_ICON[emotion] || ''}`) : h('b.who', {}, '🎙️ Narrador'), h('span.txt', {}, text));
+    const words = String(text).split(/\s+/).filter(Boolean);
+    const spans = words.map((w) => h('span.w', {}, w));
+    const txt = h('span.txt', {});
+    spans.forEach((sp, i) => { if (i) txt.append(' '); txt.append(sp); });
+    this.bubble.replaceChildren(who ? h('b.who', {}, `${who} ${EMO_ICON[emotion] || ''}`) : h('b.who', {}, '🎙️ Narrador'), txt);
     this.bubble.style.setProperty('--bc', c?.color || '#ffffff');
     this.sub.textContent = who ? `${who}: ${text}` : text;
     this.bubble.classList.remove('pop'); void this.bubble.offsetWidth; this.bubble.classList.add('pop');
+    this.karaoke(spans, String(text).length);
+    this.effects(emotion, !!who);
+  }
+
+  // Subtítulos estilo TikTok: la palabra que se dice se ilumina.
+  karaoke(spans, len) {
+    (this._k || []).forEach(clearTimeout);
+    this._k = [];
+    const total = Math.max(900, len * 60);
+    const weights = spans.map((sp) => sp.textContent.length + 2);
+    const sum = weights.reduce((a, b) => a + b, 0);
+    let t = 0;
+    spans.forEach((sp, i) => {
+      this._k.push(setTimeout(() => { if (i) spans[i - 1].className = 'w done'; sp.className = 'w on'; }, t));
+      t += (weights[i] / sum) * total;
+    });
+  }
+
+  // Golpe de cámara, temblor, destello y emojis flotando según la emoción.
+  effects(emotion, speaking) {
+    const st = this.stage;
+    st.classList.remove('punch', 'shake', 'zoomhit');
+    void st.offsetWidth;
+    const hit = { shock: 'zoomhit', angry: 'shake', scared: 'shake' }[emotion];
+    st.classList.add(hit || 'punch');
+    if (emotion === 'shock' || emotion === 'angry') { this.flash.className = 'p-flash'; void this.flash.offsetWidth; this.flash.className = `p-flash go hit ${emotion}`; }
+    const set = { love: ['💖', '❤️', '💕', '😍'], happy: ['✨', '😄', '🎉', '⭐'], sad: ['💧', '😢', '💧'], angry: ['💢', '🔥', '😠'], shock: ['‼️', '😱', '⚡'], scared: ['😨', '💦', '👻'], sly: ['😏', '🕶️', '✨'], neutral: speaking ? ['✨'] : ['🎙️'] }[emotion] || ['✨'];
+    const n = emotion === 'neutral' ? 2 : 7;
+    for (let i = 0; i < n; i++) {
+      const e = h('span.p-emo', { style: { left: `${8 + Math.random() * 78}%`, '--dx': `${(Math.random() - 0.5) * 90}px`, '--s': `${0.9 + Math.random() * 1.3}`, animationDelay: `${i * 90}ms` } }, set[i % set.length]);
+      this.fx.append(e);
+      setTimeout(() => e.remove(), 2600);
+    }
   }
 
   saveProgress(done) {
