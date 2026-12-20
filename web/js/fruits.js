@@ -68,6 +68,10 @@ function eyes(emotion, fx, fy, s, talking) {
       default: out += white(x, 9, 11) + pup(x, 5.2);
     }
   }
+  if (['neutral', 'happy', 'love', 'shock'].includes(emotion)) {
+    const up = emotion === 'shock' ? 8 : emotion === 'happy' ? 4 : 0;
+    for (const x of ex) out += `<path d="M${x - 10 * s} ${ey - (17 + up) * s}Q${x} ${ey - (24 + up) * s} ${x + 10 * s} ${ey - (17 + up) * s}" stroke="${INK}" stroke-width="${3.4 * s}" stroke-linecap="round" fill="none"/>`;
+  }
   if (emotion === 'scared') out += `<path transform="translate(${fx + 44 * s} ${fy - 30 * s}) scale(${s})" d="M0 -10C6 0 8 6 0 10C-8 6 -6 0 0 -10Z" fill="#7fd0ff" stroke="#3d9bd8" stroke-width="1.5"/>`;
   return out;
 }
@@ -121,32 +125,78 @@ const hash = (str) => { let h = 7; for (const c of String(str)) h = (h * 31 + c.
 const SHIRTS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316', '#64748b', '#0ea5e9', '#84cc16', '#e11d48'];
 const PANTS = ['#1f2937', '#374151', '#1e3a8a', '#7c2d12', '#065f46', '#4c1d95', '#3f3f46'];
 const SHOES = ['#111827', '#7f1d1d', '#f3f4f6', '#78350f'];
+const STYLES = ['hoodie', 'uniforme', 'delantal', 'chaqueta', 'traje', 'vestido'];
 
-// Ángulo "hacia afuera" de cada brazo según la emoción (grados; negativo = cruza hacia el pecho).
+// Ángulo "hacia afuera" de cada brazo y doblez del codo según la emoción (grados).
 const POSES = {
-  neutral: [8, 8], happy: [135, 40], sad: [2, 2], angry: [38, 38], shock: [150, 150], love: [-28, -28], scared: [125, 125], sly: [12, -30],
+  neutral: [8, 8], happy: [135, 35], sad: [3, 3], angry: [42, 42], shock: [150, 150], love: [-12, -12], scared: [125, 125], sly: [14, -26],
 };
+const BEND = { neutral: 10, happy: 30, sad: 5, angry: 75, shock: 25, love: 95, scared: 40, sly: 22 };
 
-function outfit(seed, fruit) {
+// Estilo de ropa según la personalidad (accesorio) del personaje.
+function outfit(seed, fruit, acc) {
   const n = hash(`${seed}|${fruit}`);
-  return { shirt: SHIRTS[n % SHIRTS.length], pants: PANTS[(n >>> 3) % PANTS.length], shoes: SHOES[(n >>> 6) % SHOES.length] };
+  const pick = { corona: n % 2 ? 'vestido' : 'traje', gafas: 'chaqueta', sombrero: 'traje', lazo: 'vestido', bigote: 'delantal', diadema: 'uniforme', cicatriz: 'chaqueta' }[acc];
+  return { style: pick || STYLES[(n >>> 9) % STYLES.length], shirt: SHIRTS[n % SHIRTS.length], pants: PANTS[(n >>> 3) % PANTS.length], shoes: SHOES[(n >>> 6) % SHOES.length], accent: SHIRTS[(n >>> 12) % SHIRTS.length], skirt: (n >>> 5) % 2 === 0 };
 }
 
-function humanBody({ shirt, pants, shoes, hand, emotion, talking, f }) {
+// Mano con cinco dedos (cuatro dedos + pulgar), con el pulgar hacia el cuerpo.
+function handSVG(skin, dk, side) {
+  const fing = [[-6.2, 10, -13], [-2.1, 13, -4], [2.1, 13.5, 4], [6.2, 10.5, 13]].map(([x, len, a]) => `<rect x="-2.2" y="0" width="4.4" height="${len}" rx="2.2" transform="translate(${x} 12) rotate(${a})" fill="${skin}" stroke="${dk}" stroke-width=".7"/>`).join('');
+  const t = side === 'l' ? 1 : -1;
+  return `<g><rect x="-8.5" y="-3" width="17" height="19" rx="7" fill="${skin}" stroke="${dk}" stroke-width=".7"/>${fing}<rect x="-2.4" y="0" width="4.8" height="11" rx="2.4" transform="translate(${t * 8.4} 5) rotate(${t * -38})" fill="${skin}" stroke="${dk}" stroke-width=".7"/><ellipse cx="${-t * 2}" cy="3" rx="3" ry="4" fill="#fff" opacity=".25"/></g>`;
+}
+
+function humanBody({ style, shirt, pants, shoes, accent, skirt, skin, emotion, talking, f, g }) {
   const [la, ra] = POSES[emotion] || POSES.neutral;
-  const sd = shade(shirt, -35); const pd = shade(pants, -25);
-  const arm = (x, ang, cls) => `<g class="arm ${cls}" style="transform:translate(${x}px,142px) rotate(${ang}deg);--a:${ang}deg" filter="url(#${f})">
-<rect x="-10" y="-6" width="20" height="46" rx="10" fill="${shirt}"/><rect x="-8.5" y="30" width="17" height="38" rx="8.5" fill="${hand}"/><circle cx="0" cy="74" r="11" fill="${hand}"/><ellipse cx="-3" cy="70" rx="3" ry="4" fill="#fff" opacity=".35"/></g>`;
-  const leg = (x, flip) => `<g filter="url(#${f})"><rect x="${x - 15}" y="204" width="30" height="86" rx="12" fill="${pants}"/>
-<path d="M${x - 15} 262h30v18a12 12 0 0 1-12 12h-6a12 12 0 0 1-12-12z" fill="${pd}" opacity=".35"/>
-<ellipse cx="${x + flip * 6}" cy="298" rx="24" ry="11" fill="${shoes}"/><ellipse cx="${x + flip * 6 - 6}" cy="293" rx="9" ry="3.5" fill="#fff" opacity=".28"/></g>`;
-  return `${leg(80, -1)}${leg(120, 1)}
-${arm(58, la, 'arm-l')}
-<g filter="url(#${f})"><path d="M56 138Q100 118 144 138L150 216Q100 232 50 216Z" fill="${shirt}"/>
-<path d="M50 216Q100 232 150 216L149 208Q100 222 51 208Z" fill="${pants}"/><rect x="92" y="209" width="16" height="9" rx="2" fill="#d4af37"/>
-<path d="M82 132L100 160L118 132Z" fill="#fff" opacity=".92"/><path d="M82 132L100 160L100 140Z" fill="${sd}" opacity=".18"/>
-${[168, 184, 198].map((y) => `<circle cx="100" cy="${y}" r="2.6" fill="${sd}"/>`).join('')}</g>
-${arm(142, -ra, `arm-r${talking ? ' talk' : ''}`)}`;
+  const bend = BEND[emotion] ?? 10;
+  const dk = shade(skin, -45);
+  const jacket = shade(shirt, -45);
+  const sleeveColor = { hoodie: shirt, traje: '#1e293b', vestido: null, chaqueta: shade(shirt, -25), uniforme: '#f8fafc', delantal: shirt }[style];
+  const long = ['hoodie', 'traje', 'chaqueta'].includes(style);
+  const sc = style === 'traje' ? '#1e293b' : style === 'chaqueta' ? shade(shirt, -25) : shirt;
+  const ov = (d) => `<path d="${d}" fill="url(#${g})"/>`;
+  const arm = (x, ang, side, cls) => {
+    const b = (side === 'l' ? -1 : 1) * bend;
+    const up = long ? sc : sleeveColor || skin;
+    const fore = long ? sc : skin;
+    return `<g class="arm ${cls}" style="transform:translate(${x}px,148px) rotate(${ang}deg);--a:${ang}deg" filter="url(#${f})">
+<rect x="-10" y="-8" width="20" height="62" rx="10" fill="${up}"/><rect x="-10" y="-8" width="20" height="62" rx="10" fill="url(#${g})"/>
+<g transform="translate(0 50) rotate(${b})"><rect x="-8.2" y="-6" width="16.4" height="52" rx="8" fill="${fore}"/><rect x="-8.2" y="-6" width="16.4" height="52" rx="8" fill="url(#${g})"/>
+${long ? `<rect x="-9" y="36" width="18" height="8" rx="4" fill="${shade(sc, -22)}"/>` : ''}
+<g transform="translate(0 44)">${handSVG(skin, dk, side)}</g></g></g>`;
+  };
+  // piernas / falda
+  const isSkirt = style === 'vestido' || (style === 'uniforme' && skirt);
+  const trouser = style === 'traje' ? '#1e293b' : style === 'chaqueta' ? '#2f4a7a' : pants;
+  const legL = 'M63 232H98L95 335H67Z', legR = 'M102 232H137L133 335H105Z';
+  const shoe = (x, dir) => `<g><ellipse cx="${x + dir * 5}" cy="344" rx="21" ry="10" fill="${shoes}"/><ellipse cx="${x + dir * 5}" cy="350" rx="21" ry="4" fill="#f1f5f9" opacity=".9"/><ellipse cx="${x + dir * 9}" cy="340" rx="8" ry="2.6" fill="#fff" opacity=".35"/></g>`;
+  const heels = (x) => `<path d="M${x - 14} 336h26l4 8h-8l-2 6h-5l-1-6h-14z" fill="${shoes}"/>`;
+  let lower;
+  if (isSkirt) {
+    const sk = style === 'vestido' ? shirt : '#7a1f3a';
+    const socks = style === 'uniforme' ? `<rect x="68" y="305" width="26" height="30" rx="8" fill="#f8fafc"/><rect x="106" y="305" width="26" height="30" rx="8" fill="#f8fafc"/>` : '';
+    lower = `<g filter="url(#${f})"><path d="${legL}" fill="${skin}"/><path d="${legR}" fill="${skin}"/>${ov(legL)}${ov(legR)}${socks}
+${style === 'vestido' ? heels(80) + heels(120) : shoe(80, -1) + shoe(120, 1)}
+<path d="M60 230L140 230L156 296Q100 310 44 296Z" fill="${sk}"/>${style === 'uniforme' ? `<path d="M60 250H146M56 270H150M80 230L72 300M120 230L128 300" stroke="#e8c14a" stroke-width="2" opacity=".55"/>` : ''}<path d="M60 230L140 230L156 296Q100 310 44 296Z" fill="url(#${g})"/></g>`;
+  } else {
+    lower = `<g filter="url(#${f})"><path d="${legL}" fill="${trouser}"/><path d="${legR}" fill="${trouser}"/>${ov(legL)}${ov(legR)}
+<path d="M80 236L78 330M120 236L122 330" stroke="#000" stroke-width="1.5" opacity=".12"/><path d="M67 318H95M105 318H133" stroke="#000" stroke-width="3" opacity=".12"/>${shoe(80, -1)}${shoe(120, 1)}</g>`;
+  }
+  // torso
+  const torsoD = 'M52 142Q100 122 148 142Q145 190 139 236Q100 248 61 236Q55 190 52 142Z';
+  let up;
+  switch (style) {
+    case 'traje': up = `<path d="${torsoD}" fill="#1e293b"/><path d="M80 134L100 238L120 134Q100 144 80 134Z" fill="#f8fafc"/><path d="M92 140L108 140L112 150L100 156L88 150Z" fill="${accent}"/><path d="M96 154L104 154L108 214L100 224L92 214Z" fill="${accent}"/><path d="M80 134L100 190L72 232L62 160Z" fill="#334155"/><path d="M120 134L100 190L128 232L138 160Z" fill="#334155"/><rect x="122" y="176" width="14" height="4" rx="2" fill="#f8fafc"/><circle cx="100" cy="226" r="2.6" fill="#0f172a"/>`; break;
+    case 'vestido': up = `<path d="${torsoD}" fill="${shirt}"/><path d="M78 132Q100 160 122 132Q100 142 78 132Z" fill="${skin}"/><rect x="58" y="206" width="84" height="12" rx="5" fill="${accent}"/><path d="M100 212L84 202L84 224ZM100 212L116 202L116 224Z" fill="${accent}"/><circle cx="100" cy="212" r="5" fill="${shade(accent, 30)}"/>`; break;
+    case 'chaqueta': up = `<path d="${torsoD}" fill="#f8fafc"/><path d="M84 134Q100 150 116 134L112 236H88Z" fill="${shirt}" opacity=".95"/><path d="M52 142Q100 122 84 136L88 238Q70 240 61 236Q55 190 52 142Z" fill="${shade(shirt, -25)}"/><path d="M148 142Q100 122 116 136L112 238Q130 240 139 236Q145 190 148 142Z" fill="${shade(shirt, -25)}"/><path d="M88 150V238M112 150V238" stroke="#fff" stroke-width="1.6" opacity=".5"/><rect x="60" y="210" width="20" height="4" rx="2" fill="#000" opacity=".22"/>`; break;
+    case 'uniforme': up = `<path d="${torsoD}" fill="#f8fafc"/><path d="M62 144Q100 160 138 144L139 236Q100 248 61 236Z" fill="${shirt}" opacity=".95"/><path d="M80 134L100 176L120 134Q100 146 80 134Z" fill="#f8fafc"/><path d="M96 148L104 148L106 190L100 200L94 190Z" fill="#c1121f"/><circle cx="100" cy="150" r="3" fill="#c1121f"/>`; break;
+    case 'delantal': up = `<path d="${torsoD}" fill="${shirt}"/><path d="M76 150L124 150L134 238Q100 250 66 238Z" fill="#fff7e6"/><path d="M76 150Q100 130 124 150M76 150L72 136M124 150L128 136" fill="none" stroke="#fff7e6" stroke-width="5"/><rect x="84" y="200" width="32" height="22" rx="5" fill="#f2dcb0"/><path d="M80 134Q100 148 120 134Q100 142 80 134Z" fill="${shade(shirt, -30)}"/>`; break;
+    default: up = `<path d="${torsoD}" fill="${shirt}"/><path d="M70 136Q100 112 130 136Q100 152 70 136Z" fill="${shade(shirt, -30)}"/><path d="M72 208Q100 198 128 208L134 238Q100 250 66 238Z" fill="${shade(shirt, -20)}"/><path d="M92 146V174M108 146V174" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85"/>`;
+  }
+  const belt = ['hoodie', 'chaqueta', 'uniforme', 'delantal'].includes(style) && !isSkirt ? '' : '';
+  const torso = `<g filter="url(#${f})"><rect x="90" y="104" width="20" height="36" rx="8" fill="${skin}"/><rect x="90" y="104" width="20" height="36" rx="8" fill="#000" opacity=".14"/>${up}${ov(torsoD)}${belt}</g>`;
+  return `${lower}${arm(58, la, 'l', 'arm-l')}${torso}${arm(142, -ra, 'r', `arm-r${talking ? ' talk' : ''}`)}`;
 }
 
 export function fruitSVG({ fruit = 'fresa', color = '', accessory: acc = 'none', emotion = 'neutral', talking = false, cls = '', full = false, seed = '' } = {}) {
@@ -162,12 +212,13 @@ export function fruitSVG({ fruit = 'fresa', color = '', accessory: acc = 'none',
     return `<svg class="fruit ${cls} ${talking ? 'talking' : ''}" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${fruit}"><defs>${filterDef(id)}</defs>
 <ellipse cx="100" cy="192" rx="50" ry="6" fill="#000" opacity=".18"/>${headCore}</svg>`;
   }
-  const o = outfit(seed || fruit, fruit);
-  const hand = shade(base, 28);
-  return `<svg class="fruit full ${cls} ${talking ? 'talking' : ''}" viewBox="0 0 200 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${fruit}"><defs>${filterDef(id)}</defs>
-<ellipse cx="100" cy="305" rx="64" ry="9" fill="#000" opacity=".22"/>
-<g class="person">${humanBody({ ...o, hand, emotion, talking, f: id })}
-<g class="head" transform="translate(30 0) scale(.7)">${headCore}</g></g></svg>`;
+  const o = outfit(seed || fruit, fruit, acc);
+  const skin = shade(base, 34);
+  const g = `${id}g`;
+  return `<svg class="fruit full ${cls} ${talking ? 'talking' : ''}" viewBox="0 0 200 365" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${fruit}"><defs>${filterDef(id)}<linearGradient id="${g}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient></defs>
+<ellipse cx="100" cy="353" rx="68" ry="9" fill="#000" opacity=".24"/>
+<g class="person">${humanBody({ ...o, skin, emotion, talking, f: id, g })}
+<g class="head" transform="translate(28 -2) scale(.72)">${headCore}</g></g></svg>`;
 }
 
 export function fruitIcon(fruit, color) {
