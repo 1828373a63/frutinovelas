@@ -151,7 +151,7 @@ export async function seriesPage(view, id) {
       h('div.row.wrap', {}, firstPlayable ? h('a.btn.lg', { href: `#/e/${firstPlayable.id}` }, '▶ Ver ahora') : null, followBtn, favBtn,
         h('button.btn.ghost', { onclick: () => listPicker(s.id) }, '📋 Lista'),
         d.own ? h('a.btn.ghost', { href: `#/studio/series/${s.id}` }, '✏️ Editar') : h('button.btn.ghost', { onclick: () => reportSeries(s.id) }, '⚑')),
-      h('section', {}, h('h2', {}, 'Personajes'), h('div.rail-row', {}, d.characters.map((c) => h('div.char-card', {}, h('div.char-pic', { html: fruitSVG({ fruit: c.fruit, color: c.color, accessory: c.accessory, emotion: 'happy' }) }), h('b.ellipsis', {}, c.name), h('small.muted.ellipsis', {}, c.personality || ''))))),
+      h('section', {}, h('h2', {}, 'Personajes'), h('div.rail-row', {}, d.characters.map((c) => h('div.char-card', {}, h('div.char-pic.tall', { html: fruitSVG({ fruit: c.fruit, color: c.color, accessory: c.accessory, emotion: 'happy', full: true, seed: c.name }) }), h('b.ellipsis', {}, c.name), h('small.muted.ellipsis', {}, c.personality || ''))))),
       h('section', {}, h('h2', {}, 'Episodios'),
         d.episodes.length ? seasons.map((se) => h('div', {}, seasons.length > 1 ? h('h3.muted', {}, `Temporada ${se}`) : null,
           h('div.ep-list', {}, d.episodes.filter((e) => e.season === se).map((e) => h('a.ep-row', { href: e.status === 'published' ? `#/e/${e.id}` : `#/studio/episode/${e.id}` },

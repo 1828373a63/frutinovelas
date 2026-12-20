@@ -103,9 +103,10 @@ function aiCharacter(done) {
 export function characterEditor(c0, onSave) {
   const M = meta();
   const c = { ...c0 };
-  const pic = h('div.char-pic.big');
-  const draw = () => { pic.innerHTML = fruitSVG({ fruit: c.fruit, color: c.color, accessory: c.accessory, emotion: 'happy' }); };
-  const name = h('input', { value: c.name, maxlength: 24, placeholder: 'Nombre del personaje' });
+  const pic = h('div.char-pic.big.tall');
+  let name;
+  const draw = () => { pic.innerHTML = fruitSVG({ fruit: c.fruit, color: c.color, accessory: c.accessory, emotion: 'happy', full: true, seed: name.value || c.name || 'x' }); };
+  name = h('input', { value: c.name, maxlength: 24, placeholder: 'Nombre del personaje', oninput: () => draw() });
   const pers = h('textarea', { rows: 2, maxlength: 200, placeholder: 'Personalidad (ej: dulce pero traicionera)' }, c.personality || '');
   const voices = Voice.list();
   const pitch = h('input', { type: 'range', min: 0.5, max: 2, step: 0.05, value: c.pitch ?? 1 });

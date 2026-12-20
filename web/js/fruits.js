@@ -107,16 +107,67 @@ function accessory(acc, fx, fy, s, top, fruit) {
   }
 }
 
-export function fruitSVG({ fruit = 'fresa', color = '', accessory: acc = 'none', emotion = 'neutral', talking = false, cls = '' } = {}) {
+// ---- realismo: sombreado interno (volumen) aplicado con un filtro SVG ----
+let uid = 0;
+const filterDef = (id) => `<filter id="${id}" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+<feGaussianBlur in="SourceAlpha" stdDeviation="5" result="bl"/>
+<feOffset in="bl" dx="-5" dy="-7" result="o1"/><feComposite in="SourceAlpha" in2="o1" operator="out" result="r1"/>
+<feFlood flood-color="#1a0010" flood-opacity=".32"/><feComposite in2="r1" operator="in" result="shade"/>
+<feOffset in="bl" dx="6" dy="8" result="o2"/><feComposite in="SourceAlpha" in2="o2" operator="out" result="r2"/>
+<feFlood flood-color="#ffffff" flood-opacity=".42"/><feComposite in2="r2" operator="in" result="light"/>
+<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="shade"/><feMergeNode in="light"/></feMerge></filter>`;
+
+const hash = (str) => { let h = 7; for (const c of String(str)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+const SHIRTS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316', '#64748b', '#0ea5e9', '#84cc16', '#e11d48'];
+const PANTS = ['#1f2937', '#374151', '#1e3a8a', '#7c2d12', '#065f46', '#4c1d95', '#3f3f46'];
+const SHOES = ['#111827', '#7f1d1d', '#f3f4f6', '#78350f'];
+
+// Ángulo "hacia afuera" de cada brazo según la emoción (grados; negativo = cruza hacia el pecho).
+const POSES = {
+  neutral: [8, 8], happy: [135, 40], sad: [2, 2], angry: [38, 38], shock: [150, 150], love: [-28, -28], scared: [125, 125], sly: [12, -30],
+};
+
+function outfit(seed, fruit) {
+  const n = hash(`${seed}|${fruit}`);
+  return { shirt: SHIRTS[n % SHIRTS.length], pants: PANTS[(n >>> 3) % PANTS.length], shoes: SHOES[(n >>> 6) % SHOES.length] };
+}
+
+function humanBody({ shirt, pants, shoes, hand, emotion, talking, f }) {
+  const [la, ra] = POSES[emotion] || POSES.neutral;
+  const sd = shade(shirt, -35); const pd = shade(pants, -25);
+  const arm = (x, ang, cls) => `<g class="arm ${cls}" style="transform:translate(${x}px,142px) rotate(${ang}deg);--a:${ang}deg" filter="url(#${f})">
+<rect x="-10" y="-6" width="20" height="46" rx="10" fill="${shirt}"/><rect x="-8.5" y="30" width="17" height="38" rx="8.5" fill="${hand}"/><circle cx="0" cy="74" r="11" fill="${hand}"/><ellipse cx="-3" cy="70" rx="3" ry="4" fill="#fff" opacity=".35"/></g>`;
+  const leg = (x, flip) => `<g filter="url(#${f})"><rect x="${x - 15}" y="204" width="30" height="86" rx="12" fill="${pants}"/>
+<path d="M${x - 15} 262h30v18a12 12 0 0 1-12 12h-6a12 12 0 0 1-12-12z" fill="${pd}" opacity=".35"/>
+<ellipse cx="${x + flip * 6}" cy="298" rx="24" ry="11" fill="${shoes}"/><ellipse cx="${x + flip * 6 - 6}" cy="293" rx="9" ry="3.5" fill="#fff" opacity=".28"/></g>`;
+  return `${leg(80, -1)}${leg(120, 1)}
+${arm(58, la, 'arm-l')}
+<g filter="url(#${f})"><path d="M56 138Q100 118 144 138L150 216Q100 232 50 216Z" fill="${shirt}"/>
+<path d="M50 216Q100 232 150 216L149 208Q100 222 51 208Z" fill="${pants}"/><rect x="92" y="209" width="16" height="9" rx="2" fill="#d4af37"/>
+<path d="M82 132L100 160L118 132Z" fill="#fff" opacity=".92"/><path d="M82 132L100 160L100 140Z" fill="${sd}" opacity=".18"/>
+${[168, 184, 198].map((y) => `<circle cx="100" cy="${y}" r="2.6" fill="${sd}"/>`).join('')}</g>
+${arm(142, -ra, `arm-r${talking ? ' talk' : ''}`)}`;
+}
+
+export function fruitSVG({ fruit = 'fresa', color = '', accessory: acc = 'none', emotion = 'neutral', talking = false, cls = '', full = false, seed = '' } = {}) {
   const f = FRUITS[fruit] || FRUITS.fresa;
   const base = color || DEFAULT_COLOR[fruit] || '#ff3b5c';
   const d = shade(base, -38);
   const [fx, fy, s] = f.face;
+  const id = `fx${++uid}`;
   const cheeks = ['happy', 'love', 'shock'].includes(emotion) || emotion === 'neutral'
     ? `<circle cx="${fx - 38 * s}" cy="${fy + 12 * s}" r="${8 * s}" fill="#ff7a9c" opacity=".35"/><circle cx="${fx + 38 * s}" cy="${fy + 12 * s}" r="${8 * s}" fill="#ff7a9c" opacity=".35"/>` : '';
-  return `<svg class="fruit ${cls} ${talking ? 'talking' : ''}" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${fruit}">
-<ellipse cx="100" cy="192" rx="50" ry="6" fill="#000" opacity=".18"/>
-<g class="body">${f.draw(base, d)}</g>${cheeks}<g class="face">${eyes(emotion, fx, fy, s, talking)}${mouth(emotion, fx, fy, s, talking)}</g>${accessory(acc, fx, fy, s, f.top, fruit)}</svg>`;
+  const headCore = `<g class="body" filter="url(#${id})">${f.draw(base, d)}</g>${cheeks}<g class="face">${eyes(emotion, fx, fy, s, talking)}${mouth(emotion, fx, fy, s, talking)}</g>${accessory(acc, fx, fy, s, f.top, fruit)}`;
+  if (!full) {
+    return `<svg class="fruit ${cls} ${talking ? 'talking' : ''}" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${fruit}"><defs>${filterDef(id)}</defs>
+<ellipse cx="100" cy="192" rx="50" ry="6" fill="#000" opacity=".18"/>${headCore}</svg>`;
+  }
+  const o = outfit(seed || fruit, fruit);
+  const hand = shade(base, 28);
+  return `<svg class="fruit full ${cls} ${talking ? 'talking' : ''}" viewBox="0 0 200 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${fruit}"><defs>${filterDef(id)}</defs>
+<ellipse cx="100" cy="305" rx="64" ry="9" fill="#000" opacity=".22"/>
+<g class="person">${humanBody({ ...o, hand, emotion, talking, f: id })}
+<g class="head" transform="translate(30 0) scale(.7)">${headCore}</g></g></svg>`;
 }
 
 export function fruitIcon(fruit, color) {

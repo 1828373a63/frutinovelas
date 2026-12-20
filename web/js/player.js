@@ -232,7 +232,7 @@ class Player {
     const cast = [...new Set([...(sc.cast || []), ...sc.lines.map((l) => l.who).filter(Boolean)])].slice(0, 4);
     this.stage.replaceChildren(...cast.map((n) => {
       const c = this.chars.get(n);
-      return h('figure.p-char', { 'data-name': n, style: { '--n': cast.length } }, h('div.p-fruit', { html: c ? fruitSVG({ fruit: c.fruit, color: c.color, accessory: c.accessory }) : '' }), h('figcaption', {}, n));
+      return h('figure.p-char', { 'data-name': n, style: { '--n': cast.length } }, h('div.p-fruit', { html: c ? fruitSVG({ fruit: c.fruit, color: c.color, accessory: c.accessory, full: true, seed: n }) : '' }), h('figcaption', {}, n));
     }));
     this.progress.querySelectorAll('i').forEach((el, i) => { el.className = i < si ? 'done' : i === si ? 'cur' : ''; });
     this.bubble.textContent = ''; this.sub.textContent = '';
@@ -245,7 +245,7 @@ class Player {
     const c = this.chars.get(name);
     if (!c) return;
     const fig = this.stage.querySelector(`[data-name="${CSS.escape(name)}"] .p-fruit`);
-    if (fig) fig.innerHTML = fruitSVG({ fruit: c.fruit, color: c.color, accessory: c.accessory, emotion, talking });
+    if (fig) fig.innerHTML = fruitSVG({ fruit: c.fruit, color: c.color, accessory: c.accessory, emotion, talking, full: true, seed: name });
   }
 
   wait(ms, my) { return new Promise((r) => { const t = setTimeout(r, ms); this._t = () => { clearTimeout(t); r(); }; }).then(() => my === this.run); }
