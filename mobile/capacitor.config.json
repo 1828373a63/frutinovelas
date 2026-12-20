@@ -1,0 +1,8 @@
+{
+  "appId": "com.frutinovelas.app",
+  "appName": "Frutinovelas",
+  "webDir": "www",
+  "backgroundColor": "#14101c",
+  "android": { "allowMixedContent": false },
+  "server": { "androidScheme": "https" }
+}

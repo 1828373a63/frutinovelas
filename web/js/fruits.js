@@ -1,0 +1,124 @@
+// Personajes: frutas dibujadas como SVG paramétrico (fruta + color + accesorio + emoción).
+export const DEFAULT_COLOR = {
+  fresa: '#ff3b5c', banana: '#ffd93b', manzana: '#e8262f', naranja: '#ff9a1f', sandia: '#ff4f6d', uva: '#8a4fd6', pina: '#ffc933',
+  mango: '#ffa63d', durazno: '#ffb38a', cereza: '#c4122f', limon: '#f4e842', kiwi: '#7cc242', pera: '#b9d83f', coco: '#a9774d',
+};
+
+function shade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (v) => Math.max(0, Math.min(255, v + amt));
+  return `#${[(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => f(v).toString(16).padStart(2, '0')).join('')}`;
+}
+
+// draw(c, d) devuelve el cuerpo; face = [x, y, escala]; top = y de la parte superior para accesorios.
+const FRUITS = {
+  fresa: { face: [100, 112, 1], top: 54, draw: (c, d) => `<path d="M100 186C38 142 26 92 48 66C68 44 90 54 100 70C110 54 132 44 152 66C174 92 162 142 100 186Z" fill="${c}"/>
+    <path d="M100 68L78 44L92 54L100 34L108 54L122 44Z" fill="#3fae49"/>${[[60, 96], [140, 96], [72, 140], [128, 140], [100, 160], [58, 120], [142, 120]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="3" ry="5" fill="#ffe27a"/>`).join('')}` },
+  banana: { face: [90, 124, 0.72], top: 40, draw: (c, d) => `<path d="M62 174C28 128 40 64 104 28C116 22 130 28 124 40C88 74 90 118 122 154C134 172 82 198 62 174Z" fill="${c}"/>
+    <path d="M62 174C46 150 44 110 60 80" stroke="${d}" stroke-width="3" fill="none" opacity=".5"/><circle cx="123" cy="31" r="7" fill="#6b4a2b"/>` },
+  manzana: { face: [100, 120, 1], top: 56, draw: (c, d) => `<path d="M100 60C60 36 20 70 30 120C38 166 75 186 100 172C125 186 162 166 170 120C180 70 140 36 100 60Z" fill="${c}"/>
+    <path d="M100 62C100 50 104 40 112 32" stroke="#6b4a2b" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M110 40C122 24 144 26 148 34C138 48 120 50 110 40Z" fill="#3fae49"/>
+    <ellipse cx="55" cy="90" rx="9" ry="16" fill="#fff" opacity=".25" transform="rotate(20 55 90)"/>` },
+  naranja: { face: [100, 114, 1], top: 32, draw: (c, d) => `<circle cx="100" cy="110" r="78" fill="${c}"/><path d="M104 34C112 20 134 18 140 28C132 42 114 44 104 34Z" fill="#3fae49"/>
+    ${[[50, 80], [150, 82], [60, 150], [140, 150], [100, 168], [44, 118], [158, 120]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="${d}" opacity=".6"/>`).join('')}<ellipse cx="62" cy="68" rx="10" ry="16" fill="#fff" opacity=".22" transform="rotate(35 62 68)"/>` },
+  sandia: { face: [100, 122, 0.95], top: 80, draw: (c, d) => `<path d="M14 84A86 86 0 0 0 186 84Z" fill="#2e9e4f"/><path d="M26 88A74 74 0 0 0 174 88Z" fill="#e9f7c8"/><path d="M33 90A67 67 0 0 0 167 90Z" fill="${c}"/>
+    ${[[52, 112], [148, 112], [70, 146], [130, 146], [100, 156], [84, 100], [116, 100]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="4" ry="7" fill="#2b1b17" transform="rotate(${x < 100 ? -20 : 20} ${x} ${y})"/>`).join('')}` },
+  uva: { face: [100, 134, 0.8], top: 40, draw: (c, d) => `<circle cx="64" cy="96" r="34" fill="${d}"/><circle cx="136" cy="96" r="34" fill="${d}"/><circle cx="100" cy="76" r="34" fill="${shade(c, -10)}"/><circle cx="100" cy="136" r="48" fill="${c}"/>
+    <path d="M100 44C100 30 104 22 114 16" stroke="#6b4a2b" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M110 24C122 8 146 10 150 18C140 32 120 34 110 24Z" fill="#3fae49"/>
+    <ellipse cx="72" cy="110" rx="8" ry="14" fill="#fff" opacity=".2" transform="rotate(25 72 110)"/>` },
+  pina: { face: [100, 130, 0.92], top: 62, draw: (c, d) => `<path d="M100 66L76 14L92 38L100 4L108 38L124 14Z" fill="#3fae49"/><path d="M100 70L58 30L80 52L40 24L72 66Z" fill="#2e9e4f"/><path d="M100 70L142 30L120 52L160 24L128 66Z" fill="#2e9e4f"/>
+    <ellipse cx="100" cy="128" rx="58" ry="66" fill="${c}"/>${[0, 1, 2, 3, 4].map((i) => `<path d="M${46 + i * 22} 70L${154 - i * 22 + 0} 190" stroke="${d}" stroke-width="2" opacity=".35"/>`).join('')}${[0, 1, 2, 3, 4].map((i) => `<path d="M${154 - i * 22} 70L${46 + i * 22} 190" stroke="${d}" stroke-width="2" opacity=".35"/>`).join('')}` },
+  mango: { face: [100, 118, 0.95], top: 52, draw: (c, d) => `<ellipse cx="100" cy="118" rx="64" ry="74" fill="${c}" transform="rotate(-18 100 118)"/><ellipse cx="128" cy="96" rx="40" ry="56" fill="#e8543a" opacity=".35" transform="rotate(-18 128 96)"/>
+    <path d="M106 48C116 30 142 28 150 38C140 54 118 58 106 48Z" fill="#3fae49"/><path d="M104 50C100 42 98 36 100 28" stroke="#6b4a2b" stroke-width="5" stroke-linecap="round" fill="none"/>` },
+  durazno: { face: [100, 122, 1], top: 54, draw: (c, d) => `<path d="M100 54C48 40 22 96 36 138C50 178 90 186 100 178C110 186 150 178 164 138C178 96 152 40 100 54Z" fill="${c}"/><path d="M100 58C92 100 92 140 100 176" stroke="${d}" stroke-width="3" fill="none" opacity=".5"/>
+    <ellipse cx="148" cy="100" rx="20" ry="36" fill="#ff6b6b" opacity=".3"/><path d="M104 54C116 34 140 32 148 40C138 58 116 62 104 54Z" fill="#3fae49"/>` },
+  cereza: { face: [84, 138, 0.85], top: 90, draw: (c, d) => `<path d="M84 90C90 56 110 36 132 28M150 128C148 84 140 50 132 28" stroke="#4d8a2f" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M134 30C146 10 172 12 178 22C168 38 146 40 134 30Z" fill="#3fae49"/>
+    <circle cx="150" cy="158" r="34" fill="${d}"/><circle cx="84" cy="138" r="52" fill="${c}"/><ellipse cx="62" cy="112" rx="9" ry="15" fill="#fff" opacity=".3" transform="rotate(30 62 112)"/>` },
+  limon: { face: [100, 112, 0.95], top: 66, draw: (c, d) => `<path d="M14 112C26 100 38 90 50 80C76 42 124 42 150 80C162 90 174 100 186 112C174 124 162 134 150 144C124 182 76 182 50 144C38 134 26 124 14 112Z" fill="${c}"/>
+    <ellipse cx="68" cy="78" rx="10" ry="6" fill="#fff" opacity=".3" transform="rotate(-30 68 78)"/>${[[58, 140], [142, 142], [100, 168]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.4" fill="${d}" opacity=".5"/>`).join('')}` },
+  kiwi: { face: [100, 112, 0.9], top: 36, draw: (c, d) => `<circle cx="100" cy="110" r="78" fill="#8a5a3c"/><circle cx="100" cy="110" r="68" fill="${c}"/><circle cx="100" cy="110" r="58" fill="${shade(c, 35)}"/>
+    ${Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * Math.PI * 2; return `<ellipse cx="${100 + Math.cos(a) * 52}" cy="${110 + Math.sin(a) * 52}" rx="2.6" ry="5" fill="#1c1c1c" transform="rotate(${(a * 180) / Math.PI + 90} ${100 + Math.cos(a) * 52} ${110 + Math.sin(a) * 52})"/>`; }).join('')}` },
+  pera: { face: [100, 132, 0.92], top: 34, draw: (c, d) => `<path d="M100 30C84 30 80 56 72 76C44 96 30 132 44 162C58 190 142 190 156 162C170 132 156 96 128 76C120 56 116 30 100 30Z" fill="${c}"/>
+    <path d="M100 32C100 22 102 14 110 8" stroke="#6b4a2b" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M108 16C120 2 142 6 146 14C136 28 116 28 108 16Z" fill="#3fae49"/><ellipse cx="62" cy="130" rx="8" ry="16" fill="#fff" opacity=".25" transform="rotate(15 62 130)"/>` },
+  coco: { face: [100, 118, 0.9], top: 36, draw: (c, d) => `<circle cx="100" cy="112" r="78" fill="${shade(c, -45)}"/>${Array.from({ length: 22 }, (_, i) => { const a = (i / 22) * Math.PI * 2; return `<path d="M${100 + Math.cos(a) * 74} ${112 + Math.sin(a) * 74}l${Math.cos(a) * 9} ${Math.sin(a) * 9}" stroke="${shade(c, -70)}" stroke-width="3" stroke-linecap="round"/>`; }).join('')}
+    <ellipse cx="100" cy="118" rx="56" ry="54" fill="${c}"/>` },
+};
+
+const INK = '#2a1a22';
+
+function eyes(emotion, fx, fy, s, talking) {
+  const ex = [fx - 22 * s, fx + 22 * s];
+  const ey = fy - 8 * s;
+  const white = (x, rx, ry) => `<ellipse cx="${x}" cy="${ey}" rx="${rx * s}" ry="${ry * s}" fill="#fff" stroke="${INK}" stroke-width="${1.5 * s}"/>`;
+  const pup = (x, r, dx = 0, dy = 0) => `<circle cx="${x + dx * s}" cy="${ey + dy * s}" r="${r * s}" fill="${INK}"/><circle cx="${x + dx * s + 1.6 * s}" cy="${ey + dy * s - 1.8 * s}" r="${1.5 * s}" fill="#fff"/>`;
+  const brow = (x1, y1, x2, y2) => `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${INK}" stroke-width="${4 * s}" stroke-linecap="round"/>`;
+  const heart = (x) => `<path transform="translate(${x} ${ey + 2 * s}) scale(${1.3 * s})" d="M0 5C-11 -3 -10 -12 -4 -12C-1 -12 0 -9 0 -9C0 -9 1 -12 4 -12C10 -12 11 -3 0 5Z" fill="#ff2d6f"/>`;
+  let out = '';
+  for (let i = 0; i < 2; i++) {
+    const x = ex[i];
+    const left = i === 0;
+    switch (emotion) {
+      case 'happy': out += `<path d="M${x - 9 * s} ${ey + 3 * s}Q${x} ${ey - 11 * s} ${x + 9 * s} ${ey + 3 * s}" stroke="${INK}" stroke-width="${4 * s}" stroke-linecap="round" fill="none"/>`; break;
+      case 'love': out += heart(x); break;
+      case 'sad': out += white(x, 9, 11) + pup(x, 5, 0, 3) + (left ? brow(x - 10 * s, ey - 15 * s, x + 8 * s, ey - 22 * s) : brow(x - 8 * s, ey - 22 * s, x + 10 * s, ey - 15 * s)); break;
+      case 'angry': out += white(x, 9, 9) + pup(x, 4.5, 0, 1) + (left ? brow(x - 11 * s, ey - 21 * s, x + 9 * s, ey - 11 * s) : brow(x - 9 * s, ey - 11 * s, x + 11 * s, ey - 21 * s)); break;
+      case 'shock': out += white(x, 11, 14) + pup(x, 3); break;
+      case 'scared': out += white(x, 10, 13) + pup(x, 3, left ? -2 : 2, 0) + (left ? brow(x - 10 * s, ey - 16 * s, x + 8 * s, ey - 23 * s) : brow(x - 8 * s, ey - 23 * s, x + 10 * s, ey - 16 * s)); break;
+      case 'sly': out += white(x, 9, 7) + pup(x, 4.5, 3, 0) + `<path d="M${x - 11 * s} ${ey - 6 * s}L${x + 11 * s} ${ey - 4 * s}" stroke="${INK}" stroke-width="${4 * s}" stroke-linecap="round"/>`; break;
+      default: out += white(x, 9, 11) + pup(x, 5.2);
+    }
+  }
+  if (emotion === 'scared') out += `<path transform="translate(${fx + 44 * s} ${fy - 30 * s}) scale(${s})" d="M0 -10C6 0 8 6 0 10C-8 6 -6 0 0 -10Z" fill="#7fd0ff" stroke="#3d9bd8" stroke-width="1.5"/>`;
+  return out;
+}
+
+function mouth(emotion, fx, fy, s, talking) {
+  const y = fy + 22 * s;
+  const w = (d, extra = '') => `<path d="${d}" transform="translate(${fx} ${y}) scale(${s})" ${extra}/>`;
+  if (talking) {
+    const ry = ['shock', 'scared'].includes(emotion) ? 11 : 8;
+    return `<g class="mouth"><ellipse cx="${fx}" cy="${y + 2 * s}" rx="${(emotion === 'shock' ? 8 : 10) * s}" ry="${ry * s}" fill="#6e1630" stroke="${INK}" stroke-width="${2 * s}"/><ellipse cx="${fx}" cy="${y + 6 * s}" rx="${5 * s}" ry="${3 * s}" fill="#ff7c93"/></g>`;
+  }
+  const line = `fill="none" stroke="${INK}" stroke-width="${4 * s}" stroke-linecap="round"`;
+  switch (emotion) {
+    case 'happy': case 'love': return w('M-15 -3Q0 22 15 -3Z', `fill="#6e1630" stroke="${INK}" stroke-width="${3 * s}" stroke-linejoin="round"`);
+    case 'sad': return w('M-11 7Q0 -5 11 7', line);
+    case 'angry': return w('M-13 7Q0 -7 13 7', line);
+    case 'shock': return `<ellipse cx="${fx}" cy="${y + 3 * s}" rx="${7 * s}" ry="${10 * s}" fill="#6e1630" stroke="${INK}" stroke-width="${2.5 * s}"/>`;
+    case 'scared': return w('M-14 4Q-7 -3 0 4T14 4', line);
+    case 'sly': return w('M-13 2Q4 11 14 -5', line);
+    default: return w('M-10 0Q0 8 10 0', line);
+  }
+}
+
+function accessory(acc, fx, fy, s, top, fruit) {
+  const ex = [fx - 22 * s, fx + 22 * s];
+  const ey = fy - 8 * s;
+  const cx = FRUITS[fruit].face[0];
+  switch (acc) {
+    case 'corona': return `<path transform="translate(${cx} ${top + 6})" d="M-28 0L-30 -26L-14 -12L0 -32L14 -12L30 -26L28 0Z" fill="#ffd23f" stroke="#b8891a" stroke-width="3" stroke-linejoin="round"/><circle cx="${cx}" cy="${top - 18}" r="3.5" fill="#ff3d81"/>`;
+    case 'gafas': return `<g fill="#14121a" stroke="#14121a" stroke-width="2"><rect x="${ex[0] - 16 * s}" y="${ey - 11 * s}" width="${32 * s}" height="${22 * s}" rx="${7 * s}" opacity=".92"/><rect x="${ex[1] - 16 * s}" y="${ey - 11 * s}" width="${32 * s}" height="${22 * s}" rx="${7 * s}" opacity=".92"/><path d="M${ex[0] + 16 * s} ${ey - 3 * s}L${ex[1] - 16 * s} ${ey - 3 * s}" stroke-width="${3 * s}"/></g><path d="M${ex[0] - 11 * s} ${ey - 6 * s}l${8 * s} ${-2 * s}" stroke="#fff" stroke-width="${2 * s}" opacity=".5"/>`;
+    case 'lazo': return `<g transform="translate(${cx + 34} ${top + 14}) rotate(18)"><path d="M0 0L-24 -14L-24 14Z" fill="#ff6ec7" stroke="#c43a97" stroke-width="2"/><path d="M0 0L24 -14L24 14Z" fill="#ff6ec7" stroke="#c43a97" stroke-width="2"/><circle r="6" fill="#ff3d81" stroke="#c43a97" stroke-width="2"/></g>`;
+    case 'sombrero': return `<g transform="translate(${cx} ${top + 8})"><ellipse cx="0" cy="0" rx="46" ry="9" fill="#1d1a24"/><rect x="-27" y="-38" width="54" height="40" rx="6" fill="#2a2634"/><rect x="-27" y="-14" width="54" height="9" fill="#ff3d81"/></g>`;
+    case 'bigote': return `<path transform="translate(${fx} ${fy + 14 * s}) scale(${s})" d="M0 0C-8 -6 -22 -6 -28 2C-22 8 -14 4 0 6C14 4 22 8 28 2C22 -6 8 -6 0 0Z" fill="#3b2418"/>`;
+    case 'cicatriz': return `<g stroke="#7a2d3a" stroke-width="${3.5 * s}" stroke-linecap="round"><path d="M${fx + 24 * s} ${fy - 24 * s}L${fx + 38 * s} ${fy + 12 * s}"/><path d="M${fx + 24 * s} ${fy - 10 * s}l${14 * s} ${-2 * s}M${fx + 29 * s} ${fy + 2 * s}l${14 * s} ${-2 * s}" stroke-width="${2.5 * s}"/></g>`;
+    case 'diadema': return `<path d="M${cx - 44} ${top + 30}Q${cx} ${top - 26} ${cx + 44} ${top + 30}" stroke="#ff6ec7" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="${cx}" cy="${top - 6}" r="5" fill="#fff" stroke="#ff6ec7" stroke-width="2"/>`;
+    default: return '';
+  }
+}
+
+export function fruitSVG({ fruit = 'fresa', color = '', accessory: acc = 'none', emotion = 'neutral', talking = false, cls = '' } = {}) {
+  const f = FRUITS[fruit] || FRUITS.fresa;
+  const base = color || DEFAULT_COLOR[fruit] || '#ff3b5c';
+  const d = shade(base, -38);
+  const [fx, fy, s] = f.face;
+  const cheeks = ['happy', 'love', 'shock'].includes(emotion) || emotion === 'neutral'
+    ? `<circle cx="${fx - 38 * s}" cy="${fy + 12 * s}" r="${8 * s}" fill="#ff7a9c" opacity=".35"/><circle cx="${fx + 38 * s}" cy="${fy + 12 * s}" r="${8 * s}" fill="#ff7a9c" opacity=".35"/>` : '';
+  return `<svg class="fruit ${cls} ${talking ? 'talking' : ''}" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${fruit}">
+<ellipse cx="100" cy="192" rx="50" ry="6" fill="#000" opacity=".18"/>
+<g class="body">${f.draw(base, d)}</g>${cheeks}<g class="face">${eyes(emotion, fx, fy, s, talking)}${mouth(emotion, fx, fy, s, talking)}</g>${accessory(acc, fx, fy, s, f.top, fruit)}</svg>`;
+}
+
+export function fruitIcon(fruit, color) {
+  return fruitSVG({ fruit, color, emotion: 'happy', cls: 'icon' });
+}

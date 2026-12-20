@@ -1,0 +1,16 @@
+{
+  "name": "frutinovelas",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Frutinovelas: ver, crear con IA, editar y compartir frutinovelas",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node test/smoke.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
