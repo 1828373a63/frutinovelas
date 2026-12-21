@@ -1,3 +1,4 @@
+import { ttsRouter, ttsProvider } from './tts.js';
 import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,7 +39,8 @@ export function createApp() {
     next();
   });
   app.use(express.json({ limit: '900kb' }));
-  app.get('/api/health', (_req, res) => res.json({ ok: true }));
+  app.get('/api/health', (_req, res) => res.json({ ok: true, tts: !!ttsProvider() }));
+  app.use('/api', ttsRouter);
   app.use('/api', loadUser, discover, users, series, social, aiRoutes, admin);
   app.use('/api', (_req, _res, next) => next(new HttpError(404, 'Ruta no encontrada.')));
   app.use(express.static(WEB, { extensions: ['html'], setHeaders: (res, p) => { if (p.endsWith('sw.js')) res.set('Cache-Control', 'no-cache'); } }));

@@ -68,3 +68,12 @@ FN_API_URL=https://tu-servidor.com npm run apk
 Para Google Play hay que firmar un `.aab` (`npm run aab`) con tu propia clave de firma. Si usas otro dominio de origen para el panel web, agrégalo en `CORS_ORIGINS` del servidor.
 
 Para iOS el mismo proyecto sirve con `npx cap add ios`, pero requiere una Mac con Xcode.
+
+## Voces realistas (opcional)
+
+Sin configuración, la app usa las voces del dispositivo. Para voces neuronales (una distinta por personaje, con emoción), definí en el servidor **una** de estas opciones:
+
+- `AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION` (Azure Speech; voces es-AR, es-MX, es-ES, es-CO; incluye cupo gratuito mensual).
+- `OPENAI_API_KEY` (modelo `gpt-4o-mini-tts`, configurable con `OPENAI_TTS_MODEL`).
+
+Opcionales: `TTS_DAILY_CHARS` (tope diario de caracteres, 200000 por defecto) y `TTS_CACHE_DIR`. El audio generado se guarda en caché para no volver a pagar la misma línea.

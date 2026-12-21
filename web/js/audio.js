@@ -103,11 +103,49 @@ let voices = [];
 function loadVoices() { voices = synth ? synth.getVoices() : []; }
 if (synth) { loadVoices(); synth.addEventListener?.('voiceschanged', loadVoices); }
 
+
+// ---- Voces neuronales del servidor (si el servidor tiene una clave de voz configurada) ----
+const API = () => window.FN_API_BASE || '';
+let cloudOn = false;
+fetch(`${API()}/api/health`).then((r) => r.json()).then((j) => { cloudOn = !!j.tts; }).catch(() => {});
+const blobs = new Map();
+let curAudio = null;
+function cloudURL(text, o) {
+  const q = new URLSearchParams({ text, who: o.key && o.key !== 'narrador' ? o.key : '', emotion: o.emotion || 'neutral', pitch: String(o.pitch ?? 1), rate: String(o.rate ?? 1) });
+  return `${API()}/api/tts?${q}`;
+}
+function cloudBlob(text, o) {
+  const url = cloudURL(text, o);
+  if (!blobs.has(url)) {
+    const p = fetch(url).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); }).then((b) => URL.createObjectURL(b));
+    p.catch(() => blobs.delete(url));
+    blobs.set(url, p);
+    if (blobs.size > 40) { const k = blobs.keys().next().value; blobs.get(k)?.then((u) => URL.revokeObjectURL(u), () => {}); blobs.delete(k); }
+  }
+  return blobs.get(url);
+}
+async function speakCloud(text, o) {
+  const src = await cloudBlob(text, o);
+  return new Promise((resolve) => {
+    const a = new Audio(src);
+    curAudio = a;
+    let ended = false;
+    const fin = (ok) => { if (!ended) { ended = true; if (curAudio === a) curAudio = null; resolve(ok); } };
+    a.onloadedmetadata = () => { if (isFinite(a.duration)) o.onDuration?.(a.duration); };
+    a.onended = () => fin(true);
+    a.onerror = () => fin(false);
+    a.onpause = () => { if (!a.ended) fin(false); };
+    a.play().catch(() => fin(false));
+  });
+}
+
 // En la app Android el WebView no trae voces: se usa el motor de voz nativo del teléfono (plugin Capacitor).
 const NativeTTS = () => (window.Capacitor?.isNativePlatform?.() ? window.Capacitor?.Plugins?.TextToSpeech : null);
 
 export const Voice = {
-  get available() { return !!synth || !!NativeTTS(); },
+  get available() { return cloudOn || !!synth || !!NativeTTS(); },
+  get cloud() { return cloudOn; },
+  prefetch(text, o = {}) { if (cloudOn && !prefs.muted) cloudBlob(text, o).catch(() => {}); },
   list() { return voices.filter((v) => /^es/i.test(v.lang)).map((v) => v.name); },
   pick(name, key = '') {
     const es = voices.filter((v) => /^es/i.test(v.lang));
@@ -119,7 +157,14 @@ export const Voice = {
     return pool[hsh % pool.length];
   },
   // Devuelve una promesa que se cumple al terminar de hablar (o por tiempo máximo).
-  speak(text, { pitch = 1, rate = 1, voice = '', key = '' } = {}) {
+  async speak(text, opts = {}) {
+    if (cloudOn && !prefs.muted) {
+      try { if (await speakCloud(text, opts)) return true; } catch { /* sigue con la voz del dispositivo */ }
+      if (prefs.muted) return false;
+    }
+    return this.speakDevice(text, opts);
+  },
+  speakDevice(text, { pitch = 1, rate = 1, voice = '', key = '' } = {}) {
     return new Promise((resolve) => {
       const N = NativeTTS();
       if ((!synth && !N) || prefs.muted) return resolve(false);
@@ -144,5 +189,5 @@ export const Voice = {
       try { synth.cancel(); synth.speak(u); } catch { fin(false); }
     });
   },
-  cancel() { this._gen = (this._gen || 0) + 1; try { synth?.cancel(); } catch { /* nada */ } try { Promise.resolve(NativeTTS()?.stop?.()).catch(() => {}); } catch { /* nada */ } },
+  cancel() { this._gen = (this._gen || 0) + 1; try { curAudio?.pause(); curAudio = null; } catch { /* nada */ } try { synth?.cancel(); } catch { /* nada */ } try { Promise.resolve(NativeTTS()?.stop?.()).catch(() => {}); } catch { /* nada */ } },
 };

@@ -271,7 +271,7 @@ class Player {
         this.paintScene(this.si, false);
         if (sc.narration) {
           this.showText(null, sc.narration, 'neutral');
-          await this.say(sc.narration, null, my);
+          await this.say(sc.narration, null, my, 'neutral');
           if (my !== this.run) return;
         }
       }
@@ -280,7 +280,9 @@ class Player {
         const c = l.who ? this.chars.get(l.who) : null;
         this.showText(l.who, l.text, l.emotion);
         if (l.who) { this.stage.querySelectorAll('.p-char').forEach((f) => f.classList.toggle('speaking', f.dataset.name === l.who)); this.paintChar(l.who, l.emotion, true); }
-        await this.say(l.text, c, my);
+        const nx = sc.lines[this.li + 1];
+        if (nx) Voice.prefetch(nx.text, this.vopts(nx.who ? this.chars.get(nx.who) : null, nx.emotion));
+        await this.say(l.text, c, my, l.emotion);
         if (my !== this.run) return;
         if (l.who) this.paintChar(l.who, l.emotion, false);
         await this.wait(350, my);
@@ -294,11 +296,13 @@ class Player {
     if (my === this.run) this.finish();
   }
 
-  async say(text, c, my) {
+  vopts(c, emotion) { return { pitch: c?.pitch ?? 0.95, rate: c?.rate ?? 1, voice: c?.voice, key: c?.name || 'narrador', emotion: emotion || 'neutral' }; }
+
+  async say(text, c, my, emotion = 'neutral') {
     const reading = Math.max(1800, text.length * 62);
     if (prefs.muted || !Voice.available) return this.wait(reading, my);
     const t0 = Date.now();
-    const ok = await Voice.speak(text, { pitch: c?.pitch ?? 0.95, rate: c?.rate ?? 1, voice: c?.voice, key: c?.name || 'narrador' });
+    const ok = await Voice.speak(text, { ...this.vopts(c, emotion), onDuration: (d) => this.karaokeSync(d) });
     if (my !== this.run) return false;
     if (!ok && Date.now() - t0 < 600) return this.wait(reading, my);
     return true;
@@ -315,8 +319,16 @@ class Player {
     this.bubble.style.setProperty('--bc', c?.color || '#ffffff');
     this.sub.textContent = who ? `${who}: ${text}` : text;
     this.bubble.classList.remove('pop'); void this.bubble.offsetWidth; this.bubble.classList.add('pop');
+    this._spans = spans;
     this.karaoke(spans, String(text).length);
     this.effects(emotion, !!who);
+  }
+
+  // Con voz real se ajusta el subtitulado a la duración exacta del audio.
+  karaokeSync(sec) {
+    if (!this._spans?.length) return;
+    this._spans.forEach((sp) => { sp.className = 'w'; });
+    this.karaoke(this._spans, (sec * 1000) / 60 * 0.97);
   }
 
   // Subtítulos estilo TikTok: la palabra que se dice se ilumina.
