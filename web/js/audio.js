@@ -103,8 +103,11 @@ let voices = [];
 function loadVoices() { voices = synth ? synth.getVoices() : []; }
 if (synth) { loadVoices(); synth.addEventListener?.('voiceschanged', loadVoices); }
 
+// En la app Android el WebView no trae voces: se usa el motor de voz nativo del teléfono (plugin Capacitor).
+const NativeTTS = () => (window.Capacitor?.isNativePlatform?.() ? window.Capacitor?.Plugins?.TextToSpeech : null);
+
 export const Voice = {
-  available: !!synth,
+  get available() { return !!synth || !!NativeTTS(); },
   list() { return voices.filter((v) => /^es/i.test(v.lang)).map((v) => v.name); },
   pick(name, key = '') {
     const es = voices.filter((v) => /^es/i.test(v.lang));
@@ -118,9 +121,18 @@ export const Voice = {
   // Devuelve una promesa que se cumple al terminar de hablar (o por tiempo máximo).
   speak(text, { pitch = 1, rate = 1, voice = '', key = '' } = {}) {
     return new Promise((resolve) => {
-      if (!synth || prefs.muted) return resolve(false);
+      const N = NativeTTS();
+      if ((!synth && !N) || prefs.muted) return resolve(false);
       let done = false;
+      let guard = null;
       const fin = (ok) => { if (!done) { done = true; clearTimeout(guard); resolve(ok); } };
+      if (N) {
+        guard = setTimeout(() => fin(false), Math.max(5000, text.length * 200));
+        const my = this._gen || 0;
+        const run = (lang) => N.speak({ text, lang, rate: Math.min(1.5, Math.max(0.7, rate)), pitch: Math.min(1.8, Math.max(0.6, pitch)), volume: 1, category: 'playback' });
+        Promise.resolve(N.stop?.()).catch(() => {}).then(() => run('es-US')).catch(() => (this._gen || 0) === my ? run('es-ES') : Promise.reject(new Error('cancelado'))).then(() => fin(true)).catch(() => fin(false));
+        return;
+      }
       const u = new SpeechSynthesisUtterance(text);
       const v = this.pick(voice, key);
       if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'es-ES';
@@ -128,9 +140,9 @@ export const Voice = {
       u.rate = Math.min(1.6, Math.max(0.6, rate));
       u.onend = () => fin(true);
       u.onerror = () => fin(false);
-      const guard = setTimeout(() => fin(false), Math.max(4000, text.length * 160));
+      guard = setTimeout(() => fin(false), Math.max(4000, text.length * 160));
       try { synth.cancel(); synth.speak(u); } catch { fin(false); }
     });
   },
-  cancel() { try { synth?.cancel(); } catch { /* nada */ } },
+  cancel() { this._gen = (this._gen || 0) + 1; try { synth?.cancel(); } catch { /* nada */ } try { Promise.resolve(NativeTTS()?.stop?.()).catch(() => {}); } catch { /* nada */ } },
 };
